@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Emotion Tracker — Test Console</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --panel: #151b23;
+    --border: #262d38;
+    --text: #e6e9ef;
+    --muted: #8b96a5;
+    --accent: #5eead4;
+    --accent-dim: #134e4a;
+    --happy: #5eead4;
+    --neutral: #8b96a5;
+    --sad: #6ea8ff;
+    --angry: #ff6b6b;
+    --fear: #c084fc;
+    --surprise: #fbbf24;
+    --disgust: #34d399;
+    --contempt: #f97316;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  header {
+    padding: 24px 32px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  header h1 {
+    font-size: 18px;
+    font-weight: 600;
+    margin: 0;
+    letter-spacing: 0.2px;
+  }
+  header h1 span { color: var(--accent); }
+  .status-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--muted);
+    margin-right: 8px;
+  }
+  .status-dot.live { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+  .status-pill {
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+  }
+
+  main {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 24px;
+    padding: 24px 32px;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+  @media (max-width: 900px) {
+    main { grid-template-columns: 1fr; }
+  }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+  }
+  .panel h2 {
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--muted);
+    margin: 0 0 16px 0;
+    font-weight: 600;
+  }
+
+  .video-wrap {
+    position: relative;
+    background: #000;
+    border-radius: 8px;
+    overflow: hidden;
+    aspect-ratio: 4/3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  video, #uploadPreview {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .placeholder {
+    color: var(--muted);
+    font-size: 14px;
+    text-align: center;
+    padding: 20px;
+  }
+
+  .controls {
+    display: flex;
+    gap: 10px;
+    margin-top: 16px;
+  }
+  button {
+    flex: 1;
+    padding: 12px 16px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: #1c2430;
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  button:hover { border-color: var(--accent); }
+  button.primary {
+    background: var(--accent);
+    color: #05221f;
+    border: none;
+    font-weight: 600;
+  }
+  button.primary:hover { opacity: 0.9; }
+  button.danger {
+    background: transparent;
+    border-color: var(--angry);
+    color: var(--angry);
+  }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  input[type="file"] { display: none; }
+
+  .tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 16px;
+    background: #0d1117;
+    padding: 4px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+  }
+  .tab {
+    flex: 1;
+    text-align: center;
+    padding: 8px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    color: var(--muted);
+  }
+  .tab.active { background: var(--panel); color: var(--text); }
+
+  .faces-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-height: 480px;
+    overflow-y: auto;
+  }
+  .face-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #0d1117;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+  }
+  .face-card .id-badge {
+    font-size: 11px;
+    color: var(--muted);
+    font-family: monospace;
+  }
+  .face-card .emotion {
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .face-card .conf-bar {
+    width: 70px;
+    height: 6px;
+    background: var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+    margin-top: 6px;
+  }
+  .face-card .conf-fill { height: 100%; border-radius: 3px; }
+  .face-card .conf-label { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+  .empty-state {
+    color: var(--muted);
+    font-size: 13px;
+    text-align: center;
+    padding: 40px 20px;
+  }
+
+  .summary-row {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .summary-box {
+    flex: 1;
+    background: #0d1117;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    text-align: center;
+  }
+  .summary-box .num { font-size: 20px; font-weight: 700; color: var(--accent); }
+  .summary-box .label { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  progress {
+    width: 100%;
+    height: 6px;
+    border-radius: 3px;
+    margin-top: 12px;
+    accent-color: var(--accent);
+  }
+
+  .loading-row {
+    display: none;
+    align-items: center;
+    gap: 10px;
+    margin-top: 12px;
+    font-size: 13px;
+    color: var(--accent);
+  }
+  .loading-row.active { display: flex; }
+  .spinner {
+    width: 16px;
+    height: 16px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>emotion<span>tracker</span> · test console</h1>
+  <div class="status-pill"><span class="status-dot" id="statusDot"></span><span id="statusText">idle</span></div>
+</header>
+
+<main>
+  <!-- LEFT: input source -->
+  <div class="panel">
+    <div class="tabs">
+      <div class="tab active" id="tabLive" onclick="switchTab('live')">Live Webcam</div>
+      <div class="tab" id="tabUpload" onclick="switchTab('upload')">Upload Video</div>
+    </div>
+
+    <div id="liveView">
+      <div class="video-wrap">
+        <video id="webcam" autoplay muted playsinline></video>
+        <div class="placeholder" id="liveePlaceholder" style="position:absolute;">camera off</div>
+      </div>
+      <div class="controls">
+        <button class="primary" id="startBtn" onclick="startLive()">Start</button>
+        <button class="danger" id="stopBtn" onclick="stopLive()" disabled>Stop</button>
+      </div>
+    </div>
+
+    <div id="uploadView" style="display:none;">
+      <div class="video-wrap">
+        <video id="uploadPreview" controls></video>
+        <div class="placeholder" id="uploadPlaceholder" style="position:absolute;">no file selected</div>
+      </div>
+      <div class="controls">
+        <button onclick="document.getElementById('fileInput').click()">Choose File</button>
+        <button class="primary" id="processBtn" onclick="processVideo()" disabled>Process</button>
+      </div>
+      <input type="file" id="fileInput" accept="video/*" onchange="onFileChosen(event)">
+      <progress id="uploadProgress" style="display:none;" max="100" value="0"></progress>
+      <div class="loading-row" id="loadingRow">
+        <div class="spinner"></div>
+        <span>Processing video — running detection, tracking, and emotion model on every frame...</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: results -->
+  <div class="panel">
+    <h2>Detected Faces</h2>
+    <div class="summary-row">
+      <div class="summary-box"><div class="num" id="faceCount">0</div><div class="label">active faces</div></div>
+      <div class="summary-box"><div class="num" id="frameCount">0</div><div class="label">frames seen</div></div>
+    </div>
+    <div class="faces-list" id="facesList">
+      <div class="empty-state">No data yet. Start webcam or process a video to see live emotion results here.</div>
+    </div>
+
+    <div id="fullLogSection" style="display:none;">
+      <h2 style="margin-top:24px;">Full Frame-by-Frame Log</h2>
+      <div id="fullLogWrap" style="max-height:400px; overflow-y:auto; border:1px solid var(--border); border-radius:8px;">
+        <table style="width:100%; border-collapse:collapse; font-size:13px;">
+          <thead style="position:sticky; top:0; background:#0d1117;">
+            <tr style="text-align:left; color:var(--muted);">
+              <th style="padding:8px 10px;">Frame</th>
+              <th style="padding:8px 10px;">ID</th>
+              <th style="padding:8px 10px;">Emotion</th>
+              <th style="padding:8px 10px;">Conf</th>
+            </tr>
+          </thead>
+          <tbody id="fullLogBody">
+            <tr><td colspan="4" style="padding:12px; color:var(--muted);">No log yet — process a video to populate.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+const emotionColors = {
+  Happiness: "var(--happy)", Neutral: "var(--neutral)", Sadness: "var(--sad)",
+  Anger: "var(--angry)", Fear: "var(--fear)", Surprise: "var(--surprise)",
+  Disgust: "var(--disgust)", Contempt: "var(--contempt)"
+};
+
+let ws = null;
+let liveStream = null;
+let captureInterval = null;
+let framesSeen = 0;
+
+function switchTab(tab) {
+  document.getElementById('tabLive').classList.toggle('active', tab === 'live');
+  document.getElementById('tabUpload').classList.toggle('active', tab === 'upload');
+  document.getElementById('liveView').style.display = tab === 'live' ? 'block' : 'none';
+  document.getElementById('uploadView').style.display = tab === 'upload' ? 'block' : 'none';
+
+  // full frame log only makes sense for upload mode (finite, complete history)
+  document.getElementById('fullLogSection').style.display = tab === 'upload' ? 'block' : 'none';
+
+  // reset stale results when switching modes so old data doesn't linger
+  framesSeen = 0;
+  document.getElementById('faceCount').textContent = '0';
+  document.getElementById('frameCount').textContent = '0';
+  document.getElementById('facesList').innerHTML =
+    '<div class="empty-state">No data yet. Start webcam or process a video to see live emotion results here.</div>';
+  document.getElementById('fullLogBody').innerHTML =
+    '<tr><td colspan="4" style="padding:12px; color:var(--muted);">No log yet — process a video to populate.</td></tr>';
+
+  // stop live stream if leaving live tab while running
+  if (tab === 'upload' && liveStream) stopLive();
+}
+
+function setStatus(live, text) {
+  document.getElementById('statusDot').classList.toggle('live', live);
+  document.getElementById('statusText').textContent = text;
+}
+
+function renderFaces(results) {
+  const list = document.getElementById('facesList');
+  document.getElementById('faceCount').textContent = results.length;
+  framesSeen++;
+  document.getElementById('frameCount').textContent = framesSeen;
+
+  if (results.length === 0) {
+    list.innerHTML = '<div class="empty-state">No face detected right now.</div>';
+    return;
+  }
+
+  list.innerHTML = results.map(r => {
+    const color = emotionColors[r.emotion] || "var(--muted)";
+    const pct = Math.round(r.conf * 100);
+    return `
+      <div class="face-card">
+        <div>
+          <div class="id-badge">ID ${r.id}</div>
+          <div class="emotion" style="color:${color}">${r.emotion}</div>
+          <div class="conf-bar"><div class="conf-fill" style="width:${pct}%; background:${color}"></div></div>
+          <div class="conf-label">${pct}% confidence</div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// ---- LIVE WEBCAM MODE ----
+async function startLive() {
+  const video = document.getElementById('webcam');
+  liveStream = await navigator.mediaDevices.getUserMedia({ video: true });
+  video.srcObject = liveStream;
+  document.getElementById('liveePlaceholder').style.display = 'none';
+
+  ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws/live');
+  ws.onopen = () => setStatus(true, 'live — streaming');
+  ws.onclose = () => setStatus(false, 'disconnected');
+  ws.onmessage = (event) => {
+    const data = JSON.parse(event.data);
+    renderFaces(data.results || []);
+  };
+
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+
+  captureInterval = setInterval(() => {
+    if (!ws || ws.readyState !== WebSocket.OPEN) return;
+    canvas.width = video.videoWidth || 640;
+    canvas.height = video.videoHeight || 480;
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.7);
+    const base64 = dataUrl.split(',')[1];
+    ws.send(base64);
+  }, 400); // send frame every 400ms
+
+  document.getElementById('startBtn').disabled = true;
+  document.getElementById('stopBtn').disabled = false;
+}
+
+function stopLive() {
+  if (captureInterval) clearInterval(captureInterval);
+  if (ws) ws.close();
+  if (liveStream) liveStream.getTracks().forEach(t => t.stop());
+  document.getElementById('webcam').srcObject = null;
+  document.getElementById('liveePlaceholder').style.display = 'block';
+  setStatus(false, 'idle');
+  document.getElementById('startBtn').disabled = false;
+  document.getElementById('stopBtn').disabled = true;
+}
+
+// ---- UPLOAD MODE ----
+let chosenFile = null;
+
+function onFileChosen(event) {
+  chosenFile = event.target.files[0];
+  if (!chosenFile) return;
+  const preview = document.getElementById('uploadPreview');
+  preview.src = URL.createObjectURL(chosenFile);
+  document.getElementById('uploadPlaceholder').style.display = 'none';
+  document.getElementById('processBtn').disabled = false;
+}
+
+function renderFullLog(results) {
+  const tbody = document.getElementById('fullLogBody');
+  if (results.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="4" style="padding:12px; color:var(--muted);">No faces detected in this video.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = results.map(r => {
+    const color = emotionColors[r.emotion] || "var(--muted)";
+    return `
+      <tr style="border-top:1px solid var(--border);">
+        <td style="padding:6px 10px; color:var(--muted);">${r.frame}</td>
+        <td style="padding:6px 10px; font-family:monospace;">${r.id}</td>
+        <td style="padding:6px 10px; font-weight:600; color:${color};">${r.emotion}</td>
+        <td style="padding:6px 10px;">${Math.round(r.conf * 100)}%</td>
+      </tr>`;
+  }).join('');
+}
+
+async function processVideo() {
+  if (!chosenFile) return;
+  setStatus(true, 'processing video...');
+  const progress = document.getElementById('uploadProgress');
+  const loadingRow = document.getElementById('loadingRow');
+  progress.style.display = 'block';
+  progress.removeAttribute('value'); // indeterminate
+  loadingRow.classList.add('active');
+  document.getElementById('processBtn').disabled = true;
+
+  const formData = new FormData();
+  formData.append('file', chosenFile);
+
+  try {
+    const resp = await fetch('/process-video', { method: 'POST', body: formData });
+    const data = await resp.json();
+    progress.style.display = 'none';
+    loadingRow.classList.remove('active');
+    document.getElementById('processBtn').disabled = false;
+    setStatus(false, 'done — ' + data.total_frames + ' frames processed');
+
+    // summary cards: latest emotion per face id
+    const latestById = {};
+    data.results.forEach(r => { latestById[r.id] = r; });
+    document.getElementById('frameCount').textContent = data.total_frames;
+    renderFaces(Object.values(latestById));
+
+    // full frame-by-frame log, every detection, every frame
+    renderFullLog(data.results);
+  } catch (err) {
+    progress.style.display = 'none';
+    loadingRow.classList.remove('active');
+    document.getElementById('processBtn').disabled = false;
+    setStatus(false, 'error processing video');
+    console.error(err);
+  }
+}
+</script>
+
+</body>
+</html>
